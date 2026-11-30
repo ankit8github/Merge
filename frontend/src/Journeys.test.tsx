@@ -100,9 +100,11 @@ it('paginates by returned cursor, opens authorized request controls and sends no
   await screen.findByRole('heading', { name: 'Test Team Alpha' });
   fireEvent.click(screen.getByRole('button', { name: /View Test Team Alpha/ }));
   await screen.findByRole('heading', { name: 'Team details' }); await screen.findByText('Test Leader');
+  expect(screen.getByRole('heading', { name: 'Team details' })).toBe(document.activeElement);
+  fireEvent.click(screen.getByRole('tab', { name: 'Join requests' }));
   await screen.findByText('No pending requests on this page.');
   expect(screen.queryByRole('button', { name: /Join team/ })).toBe(null);
-  expect(screen.getByRole('heading', { name: 'Team details' })).toBe(document.activeElement);
+  expect(screen.getByRole('tab', { name: 'Join requests' })).toBe(document.activeElement);
   fireEvent.click(screen.getByRole('button', { name: /Back to teams/ }));
   await screen.findByRole('heading', { name: 'Find your team' });
   expect(fetch.mock.calls.filter(([url]) => url.startsWith('/api/')).every(([, options]) => options.method === 'GET')).toBe(true);

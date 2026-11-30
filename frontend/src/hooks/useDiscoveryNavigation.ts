@@ -21,7 +21,8 @@ function parse(value: unknown): Record | null {
     if (r.version !== 1 || !(r.owner === null || id(r.owner)) || !Number.isSafeInteger(r.generation) || r.generation < 0 ||
         !(n.hackathon === null || id(n.hackathon)) || !(n.detail === null || id(n.detail)) ||
         !['discover', 'mine', 'invitations'].includes(n.view) || !cursors(n.catalog) || !cursors(n.teams) ||
-        (n.hackathon === null && (n.detail !== null || n.view !== 'discover' || n.teams.length !== 1)) ||
+        // Destinations are account navigation; only team details/cursors require scope.
+        (n.hackathon === null && (n.detail !== null || n.teams.length !== 1)) ||
         (n.detail !== null && n.view !== 'discover')) return null;
     return { version: 1, owner: r.owner, generation: r.generation, value: {
       hackathon: n.hackathon, catalog: [...n.catalog], teams: [...n.teams], view: n.view, detail: n.detail,

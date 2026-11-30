@@ -19,10 +19,13 @@ function Results({ team, actor, onExpired, choose }: { team: Team; actor: string
     {state.status === 'success' && <>
       <p>Team skills: {state.data.team_skills.join(', ') || 'none recorded'}. Time-zone reference: <time dateTime={state.data.reference_at}>{state.data.reference_at}</time>.</p>
       {!state.data.items.length && <p role="status">No eligible discoverable participants on this page, or the team is full. Participants can opt in using their profile.</p>}
-      <ul className="request-list">{state.data.items.map(person => <li className="request-card" key={person.user_id}>
+      <ul className="request-list participant-grid">{state.data.items.map(person => <li className="request-card participant-card" key={person.user_id}>
         <h4>{person.display_name} (@{person.username}) — {person.score.toFixed(2)}/100</h4>
-        <p>New skills: {person.new_skills.join(', ') || 'none'}. Skills: {person.skills.join(', ') || 'none recorded'}. Time zone: {person.timezone}.</p>
-        <p>Skill complement {person.skill_complement.toFixed(4)} × 70 = {person.skill_points.toFixed(2)} points. Time-zone overlap {person.timezone_overlap.toFixed(4)} × 30 = {person.timezone_points.toFixed(2)} points.</p>
+        <small className="match-score">Overall match score</small>
+        <p className="muted">Time zone: {person.timezone}</p>
+        <div><small>Skills</small><div className="skill-chips">{person.skills.length ? person.skills.map(skill => <span className="skill-chip" key={skill}>{skill.replaceAll('-', ' ')}</span>) : <span className="muted">None recorded</span>}</div></div>
+        <div><small>Complementary skills: new to your team</small><div className="skill-chips">{person.new_skills.length ? person.new_skills.map(skill => <span className="skill-chip complementary" key={skill}>{skill.replaceAll('-', ' ')}</span>) : <span className="muted">None</span>}</div></div>
+        <p className="score-breakdown">Skill complement {person.skill_complement.toFixed(4)} × 70 = {person.skill_points.toFixed(2)} points. Time-zone overlap {person.timezone_overlap.toFixed(4)} × 30 = {person.timezone_points.toFixed(2)} points.</p>
         <button className="button secondary" onClick={() => choose(person)}>Select {person.display_name} for invitation</button>
       </li>)}</ul>
       <nav className="pagination" aria-label="Ranking pages">

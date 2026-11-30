@@ -33,10 +33,10 @@ function Roster({ team, lifecycle, workspace, onExpired, choose }: { team: Team;
   return <>
     {state.status === 'loading' && <Loading>Loading current members…</Loading>}
     {state.status === 'error' && <><ErrorNotice error={state.error} retry={retry} /><button onClick={() => { setHistory([null]); retry(); }}>Restart member list</button></>}
-    {state.status === 'success' && <><ul>{state.data.items.map(m => <li key={m.user_id}>{m.display_name}{m.user_id === team.leader.user_id ? ' (leader)' : ''}
+    {state.status === 'success' && <><ul className="member-list">{state.data.items.map(m => <li className="member-row" key={m.user_id}><span className="member-identity"><span className="avatar" aria-hidden="true">{Array.from(m.display_name)[0]}</span><strong>{m.display_name}</strong>{m.user_id === team.leader.user_id && <span className="badge ready"> (leader)</span>}</span>
       {team.leader.user_id === lifecycle.actor && m.user_id !== lifecycle.actor && <button className="button secondary" onClick={event => choose(m.user_id, m.display_name, event.currentTarget)}
         disabled={!!lifecycle.operation('remove', team.hackathon_id, team.id, m.user_id)?.uncertain}>Remove {m.display_name}</button>}</li>)}</ul>
-      <nav aria-label="Member pages"><button disabled={history.length===1} onClick={() => setHistory(old => old.slice(0,-1))}>Previous members</button>
+      <nav className="pagination" aria-label="Member pages"><button disabled={history.length===1} onClick={() => setHistory(old => old.slice(0,-1))}>Previous members</button>
         <button disabled={!state.data.next_cursor} onClick={() => { if (state.status==='success' && state.data.next_cursor) setHistory(old => [...old,state.data.next_cursor]); }}>Next members</button></nav></>}
   </>;
 }

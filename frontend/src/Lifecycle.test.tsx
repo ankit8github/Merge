@@ -172,6 +172,7 @@ it('keeps original leave recovery available after canonical membership disappear
 it('allows a former founder to explicitly start another creation only after a fresh teamless read', async () => {
   appServer(true); render(<App />);
   fireEvent.click(await screen.findByRole('button',{name:/Test Challenge/}));
+  fireEvent.click(screen.getByRole('button', { name: 'Create a team' }));
   const name=await screen.findByLabelText('Team name'); fireEvent.change(name,{target:{value:'My first team'}});
   fireEvent.click(screen.getByRole('button',{name:'Create team'})); await screen.findByText(/Team creation confirmed/);
   fireEvent.click(await screen.findByRole('button',{name:/View Test Team Alpha/}));

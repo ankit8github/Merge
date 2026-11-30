@@ -33,6 +33,7 @@ function server(handler: Handler = () => undefined) {
 async function choose() {
   fireEvent.click(await screen.findByRole('button', { name: /Test Challenge/ }));
   await screen.findByRole('heading', { name: 'Test Team Alpha' });
+  fireEvent.click(screen.getByRole('button', { name: 'Create a team' }));
 }
 function deferred<T>() {
   let resolve!: (value: T) => void, reject!: (error: unknown) => void;
@@ -121,7 +122,8 @@ it.each(['mine', 'invitations'])('retains selection, public pagination and %s lo
 
 it('preserves an open profile editor and its unsaved fields after a 200 check', async () => {
   server(); render(<App />); await choose();
-  fireEvent.click(screen.getByRole('button', { name: 'Edit skills and time zone' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Profile' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
   const skills = await screen.findByLabelText('Skills') as HTMLInputElement;
   fireEvent.change(skills, { target: { value: 'python, react' } });
   await act(async () => fireEvent(window, new Event('focus')));

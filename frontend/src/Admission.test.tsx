@@ -56,6 +56,7 @@ async function choose(second = false) {
 async function open(second = false) {
   fireEvent.click(await screen.findByRole('button', { name: second ? /View Test Team Beta/ : /View Test Team Alpha/ }));
   await screen.findByText('Public leader');
+  fireEvent.click(screen.getByRole('tab', { name: 'Join requests' }));
 }
 async function memberReady() { await waitFor(() => expect((screen.getByRole('button', { name: 'Request membership' }) as HTMLButtonElement).disabled).toBe(false)); }
 const approve = () => screen.getByRole('button', { name: 'Approve applicant ' + OTHER });

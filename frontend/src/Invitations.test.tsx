@@ -50,6 +50,7 @@ async function choose(second = false) {
 async function open(second = false) {
   fireEvent.click(await screen.findByRole('button', { name: second ? /View Test Team Beta/ : /View Test Team Alpha/ }));
   await screen.findByText('Public leader');
+  fireEvent.click(screen.getByRole('tab', { name: 'Find & Invite' }));
 }
 async function inbox() {
   fireEvent.click(screen.getByRole('button', { name: 'Invitations' }));
@@ -99,7 +100,7 @@ it.each(['username', '', ' ' + OTHER, OTHER + ' '])('focuses invalid UUID entry 
 
 it('displays only canonical own inbox state/expiry and opens real team details', async () => {
   const s = server(); render(<App />); await choose(); await inbox(); await ready();
-  expect(screen.getByText('pending')).toBeTruthy(); expect(screen.getByText(/Your recipient account UUID/)).toBeTruthy();
+  expect(screen.getByText('pending')).toBeTruthy(); expect(within(screen.getByRole('region', { name: 'Your participant ID' })).getByLabelText('Account UUID').textContent).toBe(U1);
   expect(document.querySelector('time')?.getAttribute('datetime')).toBe('2026-11-12T00:00:00Z');
   expect(s.fetch.mock.calls.some(([url]) => url === `/api/hackathons/${H1}/invitations/mine?limit=20`)).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'View invited team ' + T1 })); await screen.findByText('Public leader');
@@ -343,11 +344,13 @@ it.each(['create', 'request', 'approve'])('does not let a related old-hackathon 
   });
   render(<App />); await choose();
   if (kind === 'create') {
+    fireEvent.click(screen.getByRole('button', { name: 'Create a team' }));
     const button = screen.getByRole('button', { name: 'Create team' });
     await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
     fireEvent.change(screen.getByLabelText('Team name'), { target: { value: 'Original creation' } }); fireEvent.click(button);
   } else {
     await open();
+    fireEvent.click(screen.getByRole('tab', { name: 'Join requests' }));
     const button = await screen.findByRole('button', { name: kind === 'request' ? 'Request membership' : 'Approve applicant ' + OTHER });
     await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false)); fireEvent.click(button);
   }
@@ -371,6 +374,7 @@ function commandServer(kind: MutationKind, handler: Handler) {
 async function startCommand(kind: MutationKind) {
   await choose();
   if (kind === 'create') {
+    fireEvent.click(screen.getByRole('button', { name: 'Create a team' }));
     const button = screen.getByRole('button', { name: 'Create team' });
     await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
     fireEvent.change(screen.getByLabelText('Team name'), { target: { value: 'Original creation' } }); fireEvent.click(button);
@@ -379,7 +383,8 @@ async function startCommand(kind: MutationKind) {
     await open();
     if (kind === 'issue') { recipient(); fireEvent.click(issueButton()); }
     else {
-      const button = await screen.findByRole('button', { name: kind === 'request' ? 'Request membership' : 'Approve applicant ' + OTHER });
+      fireEvent.click(screen.getByRole('tab', { name: 'Join requests' }));
+    const button = await screen.findByRole('button', { name: kind === 'request' ? 'Request membership' : 'Approve applicant ' + OTHER });
       await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false)); fireEvent.click(button);
     }
   }
@@ -445,6 +450,7 @@ it.each([200, 409])('does not refresh selected detail after an old-inbox redempt
   const s = commandServer('redeem', (url, options) => url.endsWith('/redeem') && options.method === 'POST' ? new Promise(resolve => { finish = resolve; }) : undefined);
   render(<App />); await startCommand('redeem'); fireEvent.click(screen.getByRole('button', { name: 'View invited team ' + T1 }));
   await screen.findByText('Public leader');
+  fireEvent.click(screen.getByRole('tab', { name: 'Join requests' }));
   await waitFor(() => expect((screen.getByRole('button', { name: 'Request membership' }) as HTMLButtonElement).disabled).toBe(false));
   const reads = () => s.fetch.mock.calls.filter(([url, o]) => url.startsWith('/api/') && o.method === 'GET').length;
   const before = reads(); await act(async () => finish(status === 200 ? commandReply('redeem') : failure(409, 'team_full')));

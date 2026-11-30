@@ -40,7 +40,7 @@ async function choose() {
   await workspace().findByRole('heading', { name: 'Test Team Alpha' });
 }
 const stored = () => JSON.parse(window.sessionStorage.getItem(NAVIGATION_KEY)!);
-function seed(value = { ...emptyNavigation(), hackathon: H1 }) {
+function seed(value: ReturnType<typeof emptyNavigation> = { ...emptyNavigation(), hackathon: H1 }) {
   window.sessionStorage.setItem(NAVIGATION_KEY, JSON.stringify({ version: 1, owner: U1, generation: 7, value }));
 }
 
@@ -134,6 +134,7 @@ it('keeps lookup results separate from selected workspace and catalog page', asy
   const { fetch } = server(); render(<App />); await choose();
   fireEvent.click(screen.getByRole('button', { name: 'My team' }));
   fireEvent.click(catalog().getByRole('button', { name: /Next page/ })); await catalog().findByRole('button', { name: /Second Challenge/ });
+  fireEvent.click(screen.getByText('Look up a hackathon UUID', { selector: 'summary' }));
   fireEvent.change(screen.getByLabelText('Hackathon UUID'), { target: { value: H2 } });
   fireEvent.click(screen.getByRole('button', { name: 'Look up UUID' })); await screen.findByRole('button', { name: 'Select hackathon' });
   expect(screen.getByText('Your current membership in Test Challenge.')).toBeTruthy();
@@ -278,6 +279,7 @@ it.each(['missing', '403', 'network'])('leaves the selected workspace and page h
   render(<App />); await choose(); fireEvent.click(screen.getByRole('button', { name: 'My team' }));
   await screen.findByText('Your current membership in Test Challenge.');
   const before = structuredClone(stored().value);
+  fireEvent.click(screen.getByText('Look up a hackathon UUID', { selector: 'summary' }));
   fireEvent.change(screen.getByLabelText('Hackathon UUID'), { target: { value: H2 } });
   fireEvent.click(screen.getByRole('button', { name: 'Look up UUID' }));
   if (mode === 'missing') await screen.findByText('No hackathon matches that UUID.');
@@ -328,4 +330,74 @@ it.each(['focus', 'pageshow'])('rechecks identity when %s arrives during a pendi
   expect(screen.getByText('@another_builder')).toBeTruthy();
   expect(stored().owner).toBe(OTHER); expect(stored().value).toEqual(emptyNavigation());
   expect(fetch.mock.calls.some(([url]) => url.includes('limit=1&') || url.includes('/me/team'))).toBe(false);
+});
+
+
+it('allows all workspace destinations with an empty catalogue without scoped requests', async () => {
+  const { fetch } = server(url => url === '/api/hackathons?limit=20' ? json({ items: [], next_cursor: null }) : undefined);
+  render(<App />); await screen.findByText('No hackathons on this page yet. Check back soon.');
+  const nav = within(screen.getByRole('navigation', { name: 'Workspace' }));
+  for (const name of ['Discover teams', 'My team', 'Invitations']) expect((nav.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(false);
+  fireEvent.click(nav.getByRole('button', { name: 'My team' }));
+  await screen.findByRole('heading', { name: 'No hackathon selected' });
+  expect(screen.getByText('Choose a hackathon to view your team and manage its members.')).toBeTruthy();
+  expect(nav.getByRole('button', { name: 'My team' }).getAttribute('aria-current')).toBe('page');
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+  fireEvent.click(within(screen.getByRole('heading', { name: 'No hackathon selected' }).parentElement!).getByRole('button', { name: 'Go to Discover teams' }));
+  await screen.findByRole('heading', { name: 'Choose a hackathon.' });
+  fireEvent.click(nav.getByRole('button', { name: 'Invitations' }));
+  await screen.findByRole('heading', { name: 'Your invitations' });
+  expect(screen.getByLabelText('Account UUID').textContent).toBe(U1);
+  expect(screen.getByRole('button', { name: 'Copy account ID' })).toBeTruthy();
+  expect(screen.getByText('Choose a hackathon to view your invitations. Invitations are specific to each hackathon.')).toBeTruthy();
+  expect(fetch.mock.calls.some(([url]) => url.startsWith('/api/hackathons/'))).toBe(false);
+  expect(fetch.mock.calls.every(([, options]) => !options.method || options.method === 'GET')).toBe(true);
+  expect(stored().value).toMatchObject({ hackathon: null, view: 'invitations', teams: [null], detail: null });
+});
+it.each(['success', 'denied', 'unavailable'])('copies account ID without a hackathon: %s', async mode => {
+  const writeText = mode === 'denied' ? vi.fn().mockRejectedValue(new Error('denied')) : vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal('navigator', { clipboard: mode === 'unavailable' ? undefined : { writeText } });
+  server(url => url === '/api/hackathons?limit=20' ? json({ items: [], next_cursor: null }) : undefined);
+  render(<App />); fireEvent.click(await screen.findByRole('button', { name: 'Invitations' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Copy account ID' }));
+  await screen.findByText(mode === 'success' ? 'Account ID copied.' : 'Could not copy account ID. Select and copy the full ID below.');
+  if (mode !== 'unavailable') expect(writeText).toHaveBeenCalledExactlyOnceWith(U1);
+  expect(screen.getByLabelText('Account UUID').textContent).toBe(U1);
+});
+it('keeps creation accessible with prerequisite help and no invalid form or request', async () => {
+  const { fetch } = server(url => url === '/api/hackathons?limit=20' ? json({ items: [], next_cursor: null }) : undefined);
+  render(<App />); await screen.findByRole('heading', { name: 'Choose a hackathon.' });
+  const summary = screen.getByText('Create a team', { selector: 'summary' }); fireEvent.click(summary);
+  expect(summary.parentElement?.hasAttribute('open')).toBe(true);
+  expect(screen.getByText('Choose a hackathon before creating a team.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'My team' }));
+  expect(summary.parentElement?.hasAttribute('open')).toBe(true);
+  expect(screen.queryByLabelText('Team name')).toBe(null);
+  expect(fetch.mock.calls.some(([url]) => url.startsWith('/api/hackathons/'))).toBe(false);
+});
+it.each(['mine', 'invitations'] as const)('restores a no-selection %s destination after session validation', async view => {
+  seed({ ...emptyNavigation(), view });
+  const { fetch } = server(url => url === '/api/hackathons?limit=20' ? json({ items: [], next_cursor: null }) : undefined);
+  render(<App />); await screen.findByRole('heading', { name: view === 'mine' ? 'No hackathon selected' : 'Your invitations' });
+  expect(stored().value.view).toBe(view);
+  expect(fetch.mock.calls.some(([url]) => url === '/auth/session')).toBe(true);
+  expect(fetch.mock.calls.some(([url]) => url.startsWith('/api/hackathons/'))).toBe(false);
+});
+it.each([{ detail: T1 }, { teams: [null, T1] }])('rejects scoped hints without a hackathon: %j', async invalid => {
+  seed({ ...emptyNavigation(), view: 'mine', ...invalid });
+  const { fetch } = server(); render(<App />); await screen.findByRole('heading', { name: 'Choose a hackathon.' });
+  expect(stored().value).toEqual(emptyNavigation());
+  expect(fetch.mock.calls.some(([url]) => url.startsWith('/api/hackathons/'))).toBe(false);
+});
+it('loads normal team and inbox data only after explicit hackathon selection', async () => {
+  const { fetch } = server(); render(<App />);
+  fireEvent.click(await screen.findByRole('button', { name: 'My team' })); await screen.findByRole('heading', { name: 'No hackathon selected' });
+  fireEvent.click(screen.getByRole('button', { name: 'Invitations' }));
+  expect(fetch.mock.calls.some(([url]) => url.startsWith('/api/hackathons/'))).toBe(false);
+  await choose(); fireEvent.click(screen.getByRole('button', { name: 'My team' }));
+  await screen.findByText('Your current membership in Test Challenge.');
+  fireEvent.click(screen.getByRole('button', { name: 'Invitations' })); await screen.findByText('No invitations on this page.');
+  expect(fetch.mock.calls.some(([url]) => url === `/api/hackathons/${H1}/me/team`)).toBe(true);
+  expect(fetch.mock.calls.some(([url]) => url === `/api/hackathons/${H1}/invitations/mine?limit=20`)).toBe(true);
+  expect(fetch.mock.calls.every(([, options]) => !options.method || options.method === 'GET')).toBe(true);
 });

@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError, type Hackathon, type InboxInvitation, type Team, type Suggestion } from '../api';
 import Rankings from './Rankings';
 import { type Invitations, type InvitationCommand, validRecipient } from '../hooks/useInvitations';
@@ -59,13 +59,14 @@ export function InvitationIssuer({ team, invitations, restore, workspace, onExpi
   }
   return <section className="admission invitation-issuer" aria-label="Leader invitations">
     <h3>Invite a participant</h3>
-    <p className="muted">Only the current leader can issue invitations. The server checks authorization on every attempt.</p>
+    <p className="muted">Choose a teammate below. Invitations do not reserve a seat.</p>
     {!locked && <Rankings team={team} actor={invitations.actor} onExpired={onExpired} choose={selected => {
       setPerson(selected); setRecipient(selected.user_id); setInvalid(false); input.current?.focus();
     }} />}
     {person && person.user_id === value && <p role="status">Recipient: {person.display_name} (@{person.username}). Team: {team.name}.</p>}
     <CommandFeedback invitations={invitations} command={command} restore={restore} />
     <form onSubmit={submit} noValidate aria-label="Issue invitation" aria-busy={pending}>
+      <h4 className="fallback-title">Selected recipient / advanced UUID entry</h4>
       <label htmlFor={`${id}-recipient`}>Recipient account UUID</label>
       <input id={`${id}-recipient`} ref={input} value={value} readOnly={locked} required autoComplete="off" spellCheck={false}
         aria-invalid={invalid} aria-describedby={`${id}-help${invalid ? ` ${id}-error` : ''}`}
@@ -100,7 +101,7 @@ function RedemptionCard({ row, command, invitations, membership, restore, open, 
     <h3 id={id}>{row ? 'Invitation ' : 'Original redemption for invitation '}{label}</h3>
     {row?.recipient_display_name && <p>Recipient: {row.recipient_display_name}{row.recipient_username ? ` (@${row.recipient_username})` : ''}</p>}
     <details><summary>Reference IDs</summary><p className="uuid">Invitation ID: {target}</p><p>Team UUID: <span className="uuid">{t}</span></p></details>
-    {row && <><p>Current invitation state: <strong>{row.status}</strong></p>
+    {row && <><p>Current invitation state: <strong className={`badge ${row.status === 'pending' ? 'forming' : 'ready'}`}>{row.status}</strong></p>
       <p>Expires (your local time): <time dateTime={row.expires_at}>{new Date(row.expires_at).toLocaleString()}</time></p>
       {row.redeemed_at && <p>Redeemed (your local time): <time dateTime={row.redeemed_at}>{new Date(row.redeemed_at).toLocaleString()}</time></p>}
       {row.status === 'pending' && !row.available && <p className="notice">Not currently available. It may be expired or its issuing leader may have changed. Refresh to check again.</p>}</>}
@@ -112,6 +113,38 @@ function RedemptionCard({ row, command, invitations, membership, restore, open, 
     </div>
     {seconds > 0 && <p role="status">Try again in {seconds} seconds.</p>}
   </li>;
+}
+
+export function AccountIdCard({ actor }: { actor: string }) {
+  const [feedback, setFeedback] = useState('');
+  const [copying, setCopying] = useState(false);
+  const generation = useRef(0);
+  const inFlight = useRef(false);
+  useLayoutEffect(() => {
+    generation.current += 1; setFeedback(''); setCopying(false); inFlight.current = false;
+    return () => { generation.current += 1; };
+  }, [actor]);
+  async function copy() {
+    if (inFlight.current) return;
+    const owner = generation.current;
+    inFlight.current = true; setCopying(true); setFeedback('');
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable');
+      await navigator.clipboard.writeText(actor);
+      if (generation.current === owner) setFeedback('Account ID copied.');
+    } catch {
+      if (generation.current === owner) setFeedback('Could not copy account ID. Select and copy the full ID below.');
+    } finally {
+      if (generation.current === owner) { inFlight.current = false; setCopying(false); }
+    }
+  }
+  return <section className="panel account-id-card" aria-label="Your participant ID">
+    <div className="section-top"><div><span className="eyebrow">YOUR PARTICIPANT ID</span><h3>Share your account ID</h3></div>
+      <button className="button secondary" disabled={copying} onClick={() => void copy()} aria-label="Copy account ID">{copying ? 'Copying...' : 'Copy account ID'}</button></div>
+    <p className="muted">Share this identifier with a team leader so they can invite you. It does not grant access to your account.</p>
+    <p className="uuid account-id" aria-label="Account UUID">{actor}</p>
+    {feedback && <p role="status">{feedback}</p>}
+  </section>;
 }
 
 export function InvitationInbox({ hackathon, invitations, membership, restore, onExpired, open, workspace }: Shared & {
@@ -129,10 +162,10 @@ export function InvitationInbox({ hackathon, invitations, membership, restore, o
   const rows = list.state.status === 'success' ? list.state.data.items : [];
   const recovery = invitations.redemptions(h).filter(c => (c.uncertain || c.status === 'pending' || !!c.error) && !rows.some(row => row.id === c.target && row.team_id === c.team));
   return <section className="invitation-inbox" aria-label="Your invitations">
+    <AccountIdCard actor={invitations.actor} />
     <div className="section-top"><h2>Your invitations</h2><button className="button secondary" onClick={() => invitations.refresh(h)}>Refresh inbox and membership</button></div>
     <p>Invitations addressed to you in {hackathon.name}. Open an invited team for its current name and details.</p>
-    <p className="muted">Your recipient account UUID: <span className="uuid">{invitations.actor}</span>. Share this identifier with a team leader; it does not grant access to your account.</p>
-    <p className="muted">Availability is from the last server read, not a reserved seat. The server checks your authenticated identity, current grant, expiry and capacity when you redeem.</p>
+    <details className="context-help"><summary>Invitation availability and security</summary><p className="muted">Availability is from the last server read, not a reserved seat. The server checks your authenticated identity, current grant, expiry and capacity when you redeem.</p></details>
     {membership.state.status === 'success' && membership.state.data !== null && <p className="notice">You already belong to a team in this hackathon. Check My team. An uncertain original command can still be retried.</p>}
     {membership.state.status !== 'success' && <p className="muted">Membership must be verified before a new redemption.</p>}
     {list.state.status === 'loading' && <Loading>Loading your invitations…</Loading>}
@@ -143,9 +176,9 @@ export function InvitationInbox({ hackathon, invitations, membership, restore, o
       {list.state.error.status === 422 && <button className="text-button" onClick={() => { setHistory([null]); list.retry(); }}>Restart invitation inbox</button>}
     </>}
     {list.state.status === 'success' && <>
-      {!rows.length && <p role="status">No invitations on this page.</p>}
+      {!rows.length && <div className="panel empty" role="status"><h3>Your next invitation starts with a connection.</h3><p>No invitations on this page.</p><p>Share your account ID above with a team leader, or browse teams to request a place.</p></div>}
       <ul className="request-list">{rows.map(row => <RedemptionCard key={row.id} row={row} command={invitations.operation('redeem', h, row.team_id, row.id)} invitations={invitations} membership={membership} restore={restore} open={open} workspace={workspace} />)}</ul>
-      <nav className="pagination" aria-label="Invitation pages">
+      <nav className="pagination" aria-label="Invitation pages" data-idle={history.length === 1 && !list.state.data.next_cursor}>
         <button className="button secondary" disabled={history.length === 1} onClick={() => setHistory(old => old.slice(0, -1))}>Previous invitations</button>
         <button className="button secondary" disabled={!list.state.data.next_cursor} onClick={() => {
           if (list.state.status === 'success' && list.state.data.next_cursor) setHistory(old => [...old, list.state.status === 'success' ? list.state.data.next_cursor : null]);

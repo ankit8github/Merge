@@ -23,7 +23,7 @@ function server(handler: Handler) {
   vi.stubGlobal('fetch', fetch); return fetch;
 }
 const path = (id = H1) => `/api/hackathons/${id}/teams`;
-async function choose(second = false) { fireEvent.click(await screen.findByRole('button', { name: second ? /Second Challenge/ : /Test Challenge/ })); await screen.findByLabelText('Team name'); }
+async function choose(second = false) { fireEvent.click(await screen.findByRole('button', { name: second ? /Second Challenge/ : /Test Challenge/ })); await screen.findByLabelText('Team name'); fireEvent.click(screen.getByRole('button', { name: 'Create a team' })); }
 const button = () => screen.getByRole('button', { name: 'Create team' }) as HTMLButtonElement;
 const field = () => screen.getByLabelText('Team name') as HTMLInputElement;
 const form = () => screen.getByRole('form', { name: 'Create team' });

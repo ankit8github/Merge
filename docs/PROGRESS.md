@@ -1,5 +1,96 @@
 # Current verified status
 
+## Independent workspace navigation - 30 November 2026
+
+Bounded correction on top of the retained uncommitted frontend work, main at
+`9a1269addb39844854561a2d17bc2a0c9d98d3b7`. Native disabled controls and a
+navigation-hint restriction prevented access without a selected hackathon. All
+three authenticated destinations are now enabled. My team shows the requested
+No hackathon selected state and return action; Invitations shows the authorized
+account UUID/copy action and explains the actual hackathon-scoped inbox contract.
+Create a team remains reachable with prerequisite help. No invalid scoped reads,
+SSE connection or mutation forms mount without valid scope. The existing selected
+workspace, journals, keys, permissions, recovery and team tabs are unchanged.
+
+Actual local evidence: **151 focused tests passed**, 4 files, 104.29 s; **576 full
+frontend tests passed**, 22 files, one worker, 250.73 s. Ten new regression cases;
+existing safety assertions retained. Separate TypeScript check and production build
+passed (51 modules, 2.45 s). Real Chromium with fully intercepted APIs passed
+**2 viewport scenarios at 375/1280px**, producing **8 screenshots**, with keyboard
+navigation, copy success/failure, retained prerequisite disclosure, no preselection
+scoped requests/POSTs and valid selection followed by team/inbox reads. No overflow
+or page errors. Details and artifact paths: TESTING.md. Git whitespace checks pass;
+backend/API/package files and the staging area are unchanged. The unrelated owner
+backup was not opened or changed. No live service/database, production resource,
+staging, commit, push or deployment operation occurred. Live integration, OS
+clipboard permissions and assistive-technology review remain owner checks.
+
+Status: **READY FOR OWNER REVIEW**, still uncommitted; no release approval implied.
+
+## Account placement and team navigation correction - 30 November 2026
+
+Bounded correction over the uncommitted UI polish, still on main at
+`9a1269addb39844854561a2d17bc2a0c9d98d3b7`. The earlier jump-link presentation below
+was not approved and is superseded by this local implementation. Profile is now
+secondary account navigation with a compact summary and explicitly opened editor;
+workspace/profile remain mounted when hidden. Team tabs expose one panel at a time,
+retain inactive components, support keyboard navigation and show existing command
+status. Only new visual tab selection survives the unchanged revision key. A compact
+creation entry retains visible pending/recovery/results above the current content;
+its retained form starts collapsed. Catalogue/refresh/pagination remain primary;
+UUID-only lookup is secondary. Exact aliases, CAS, keys, permissions and business
+rules are unchanged. Details: FRONTEND.md.
+
+Actual local evidence: **74 targeted tests passed**, 31.66 s; **566 full frontend
+tests passed**, 22 files, one worker, 196.23 s. Eleven new cases plus deliberately
+adapted navigation tests retain existing safety coverage. TypeScript/Vite build
+passed, 51 modules, 2.60 s. Local Chromium passed **28 responsive combinations** at
+320/375/768/1280px, keyboard tabs/focus, one accessible panel, retained recipient/
+confirmation and mocked profile recovery, with no extra navigation requests. The
+Members fixture document shrank from the prior all-expanded 4011/5899px to
+1695/2425px (desktop/320px); Find & Invite was 2280/3319px. These are fixture-specific
+layout observations, not load results. TESTING.md records commands, intermediate
+failures, new artifacts and qualifications. Diff/whitespace/protected-path checks
+passed; 18 selected prior component/fixture/evidence hashes were preserved.
+
+**Implemented and locally verified; stop for owner visual review.** No stage,
+commit, push, deployment, backend/DB access, migration, credential/configuration or
+production-data change. The owner's unrelated untracked database backup was left
+untouched. Real integrated auth/DB, OS clipboard, native mobile and screen-reader
+acceptance remain open; prior evidence is not recertified. Drafts/journals remain
+memory-only with original session/reload/revision limits. Owner exercise: start a
+mock invitation, switch to Members, explain the Pending/Needs recovery indicator,
+then return and trace why an explicit retry retains the original key and recipient.
+
+## Controlled UI/UX polish - 30 November 2026
+
+Local owner-review patch from clean `main` at
+`9a1269addb39844854561a2d17bc2a0c9d98d3b7`. Saved profile summary/readable chips,
+structured explained recommendation cards, session-derived copyable account UUID,
+inbox hierarchy/empty state/quiet idle pagination, and bordered team workspace
+panels are implemented. In-page navigation focuses mounted panels without history
+entries, duplicate reads or mutation submissions. Create Team follows active
+content while preserving its component lifetime and original recovery contract.
+No backend/API/schema, dependency, session/SSE/journal or business-rule change.
+
+Actual evidence: **236 focused tests passed**, 7 files, 51.01 s; **555 full frontend
+tests passed**, 21 files, one worker, 145.54 s. TypeScript/production build passed,
+51 modules, final Vite 2.22 s; whitespace/diff review passed. Nine new regressions
+and one deliberately updated full-UUID assertion retain existing safety coverage.
+Real local Chromium verified profile/team/inbox at **320/375/768/1280px** without
+horizontal overflow (12 combinations), keyboard focus/scroll/history, retained
+confirmation and recipient selection, and simulated save/recovery. All API traffic
+was intercepted; clipboard was synthetic. Exact commands, intermediate failures,
+artifact locations and qualifications are in TESTING.md. Behavior: FRONTEND.md.
+
+**Local verified; stopped for owner review.** No staging, commit, push, deploy,
+backend/database operation, production configuration or live data mutation.
+Integrated HTTPS/real clipboard/mobile/screen-reader acceptance remains open.
+Profile summary loads with the existing explicit editor read. Drafts/commands
+remain memory-only; existing session/navigation/revision lifetimes are unchanged.
+Owner exercise: select a recipient, open a removal confirmation, use each panel
+link and explain why both controls retain their state without another API request.
+
 ## Profile editor UX — 17 November 2026
 
 Started clean at reviewed `28dec1c`. Implemented natural ASCII-space skill entry

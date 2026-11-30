@@ -65,7 +65,7 @@ it('loads profile only on explicit opening, focuses invalid fields and saves nor
   const save = vi.spyOn(api, 'saveProfile').mockResolvedValue({ ...profile(), skills: ['python'], timezone: 'UTC', discoverable: true, version: 1 });
   render(<ProfilePanel session={session()} signal={new AbortController().signal} onExpired={vi.fn()} />);
   expect(get).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Edit skills and time zone' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
   const skills = await screen.findByLabelText('Skills');
   fireEvent.change(skills, { target: { value: 'bad/skill' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
@@ -84,7 +84,7 @@ it.each(['conflict','unknown'])('requires canonical profile reload after %s deli
   const get = vi.spyOn(api, 'profile').mockResolvedValue(profile());
   const save = vi.spyOn(api, 'saveProfile').mockRejectedValue(kind === 'conflict' ? new (await import('./api')).ApiError(409,'profile_changed') : new Error('offline'));
   render(<ProfilePanel session={session()} signal={new AbortController().signal} onExpired={vi.fn()} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Edit skills and time zone' })); await screen.findByLabelText('Skills');
+  fireEvent.click(screen.getByRole('button', { name: 'Edit profile' })); await screen.findByLabelText('Skills');
   fireEvent.click(screen.getByRole('button', { name: 'Save profile' })); await screen.findByText(/Reload your profile before editing again/);
   expect(screen.getByRole('button', { name: 'Save profile' }).matches(':disabled')).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'Save profile' })); expect(save).toHaveBeenCalledTimes(1);
@@ -100,7 +100,7 @@ it('ignores old-account profile saves and aborts their transport', async () => {
   const save = vi.spyOn(api, 'saveProfile').mockImplementation(() => new Promise(resolve => { finish = resolve; }));
   const expired = vi.fn();
   const { rerender } = render(<ProfilePanel key="first" session={session()} signal={new AbortController().signal} onExpired={expired} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Edit skills and time zone' })); await screen.findByLabelText('Skills');
+  fireEvent.click(screen.getByRole('button', { name: 'Edit profile' })); await screen.findByLabelText('Skills');
   fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
   const signal = save.mock.calls[0][3]!;
   rerender(<ProfilePanel key="second" session={{ ...session(), identity: { user_id: U2, username: 'other' } }} signal={new AbortController().signal} onExpired={expired} />);
@@ -177,6 +177,7 @@ it('integrates labelled ranking selection with the unchanged UUID invitation com
   }); vi.stubGlobal('fetch',fetch);
   render(<App/>); fireEvent.click(await screen.findByRole('button',{name:/Test Challenge/}));
   fireEvent.click(await screen.findByRole('button',{name:/View Test Team Alpha/}));
+  fireEvent.click(await screen.findByRole('tab', { name: 'Find & Invite' }));
   fireEvent.click(await screen.findByRole('button',{name:'Find teammates'}));
   fireEvent.click(await screen.findByRole('button',{name:'Select Sam for invitation'}));
   expect((screen.getByLabelText('Recipient account UUID') as HTMLInputElement).value).toBe(U2);

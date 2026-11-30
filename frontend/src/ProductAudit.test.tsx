@@ -30,7 +30,7 @@ it('keeps the profile draft editable after a definite validation rejection, with
   const save = vi.spyOn(api, 'saveProfile').mockRejectedValueOnce(new ApiError(422, 'invalid_request'))
     .mockResolvedValue({ ...profile(), skills: ['sql'], version: 2 });
   render(<ProfilePanel session={session()} signal={workspace()} onExpired={vi.fn()} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Edit skills and time zone' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
   fireEvent.change(await screen.findByLabelText('Skills'), { target: { value: 'sql' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
   await screen.findByText(/Check your skills and time zone/);
@@ -46,7 +46,7 @@ it('keeps the profile draft editable after a definite validation rejection, with
 it('announces local profile validation errors and focuses the invalid field without saving', async () => {
   vi.spyOn(api, 'profile').mockResolvedValue(profile()); const save = vi.spyOn(api, 'saveProfile');
   render(<ProfilePanel session={session()} signal={workspace()} onExpired={vi.fn()} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Edit skills and time zone' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
   const skills = await screen.findByLabelText('Skills');
   fireEvent.change(skills, { target: { value: 'bad/skill' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
@@ -125,7 +125,7 @@ it('requires reload on an unrecognized 422 response and submits the reloaded pro
   const save = vi.spyOn(api, 'saveProfile').mockRejectedValueOnce(new ApiError(422, 'request_failed'))
     .mockResolvedValue({ ...profile(), skills: ['react'], version: 5 });
   render(<ProfilePanel session={session()} signal={workspace()} onExpired={vi.fn()} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Edit skills and time zone' })); await screen.findByLabelText('Skills');
+  fireEvent.click(screen.getByRole('button', { name: 'Edit profile' })); await screen.findByLabelText('Skills');
   fireEvent.click(screen.getByRole('button', { name: 'Save profile' })); await screen.findByText(/Reload your profile before editing again/);
   expect(screen.getByRole('button', { name: 'Save profile' }).matches(':disabled')).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'Reload profile' }));

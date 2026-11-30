@@ -34,12 +34,12 @@ export default function TimezonePicker({ zones, selected, search, saved, discove
   }
   return <div className="timezone-picker">
     <label htmlFor="profile-zone">Time zone</label>
-    <p id="profile-zone-saved" className="muted">{saved ? `Saved time zone: ${saved}` : 'No time zone saved.'}</p>
+    {(saved !== selected) && <p id="profile-zone-saved" className="muted">{saved ? `Saved time zone: ${saved}` : 'No time zone saved.'}</p>}
     <p id="profile-zone-selected">{selected ? `Selected time zone: ${zoneLabel(selected)}` : 'No time zone selected.'}</p>
     <input ref={input} id="profile-zone" name="timezone" role="combobox" autoComplete="off" value={search}
       placeholder="Search time zones…" disabled={disabled} aria-autocomplete="list" aria-expanded={expanded && !disabled}
       aria-controls={`${id}-list`} aria-activedescendant={activeId} aria-invalid={!!error}
-      aria-describedby="profile-zone-help profile-zone-saved profile-zone-selected profile-zone-error"
+      aria-describedby={`profile-zone-help${saved !== selected ? ' profile-zone-saved' : ''} profile-zone-selected profile-zone-error`}
       onFocus={() => { if (!disabled) setExpanded(true); }} onKeyDown={keyDown}
       onChange={event => { onSearch(event.target.value); setActive(-1); setExpanded(true); }}
       onBlur={() => { setExpanded(false); setActive(-1); onBlur(); }} />

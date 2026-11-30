@@ -18,9 +18,9 @@ export function validateProfile(skills: string, zone: string, discoverable: bool
   return { fields, values: { skills: [...new Set(labels)].sort(), timezone: zone || null, discoverable } };
 }
 
-type Props = { session: Session; signal: AbortSignal; onExpired: () => void };
+type Props = { session: Session; signal: AbortSignal; onExpired: () => void; active?: boolean };
 
-function ScopedProfilePanel({ session, signal, onExpired }: Props) {
+function ScopedProfilePanel({ session, signal, onExpired, active: visible }: Props) {
   const [open, setOpen] = useState(false);
   const [baseline, setBaseline] = useState<Profile | null>(null);
   const [canonical, setCanonical] = useState<Profile | null>(null);
@@ -61,6 +61,14 @@ function ScopedProfilePanel({ session, signal, onExpired }: Props) {
       if (e.status === 401) onExpired(); else setReadError(e);
     } finally { if (active(controller)) setReading(false); if (reads.current === controller) reads.current = null; }
   }
+
+  // Opening the account surface observes the saved summary once. Closing it
+  // never cancels/replays a save or adopts a newer baseline for an existing draft.
+  useEffect(() => {
+    if (visible && !baseline && !readError) void loadProfile();
+    // Activation is the only trigger; explicit retry owns read failures.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
 
   async function loadZones() {
     if (zoneRead.current || signal.aborted) return;
@@ -138,17 +146,32 @@ function ScopedProfilePanel({ session, signal, onExpired }: Props) {
   const locked = phase === 'saving' || phase === 'recovery' || reading;
   const preview = draft ? validation(draft) : null;
   return <section className="profile-panel panel" aria-label="Matching profile">
+    <div className="profile-heading">
+      <div><span className="eyebrow">YOUR PARTICIPANT PROFILE</span>
+        <h2>{baseline?.display_name ?? 'Your profile'}</h2>
+        {baseline && <p className="muted">Username: @{baseline.username}</p>}
+      </div>
+      {baseline && <span className={`badge ${baseline.discoverable ? 'ready' : 'forming'}`}>{baseline.discoverable ? 'Discoverable' : 'Hidden from rankings'}</span>}
+    </div>
+    {baseline && <section className="profile-summary" aria-label="Saved profile summary" hidden={open}>
+      <div className="skill-chips">{baseline.skills.length ? baseline.skills.map(skill => <span className="skill-chip" key={skill}>{skill.replaceAll('-', ' ')}</span>) : <span className="muted">No skills added yet</span>}</div>
+      <p className="muted">Time zone: {baseline.timezone ?? 'Not selected'}</p>
+    </section>}
+    {!open && <p className="muted">Discoverability lets team leaders find your name, skills and time zone in teammate rankings.</p>}
+    {reading && !open && <Loading>Loading your saved profile...</Loading>}
+    {readError && !open && <ErrorNotice error={readError} retry={() => void loadProfile()} />}
+    {!open && phase === 'saving' && <p role="status">Profile save pending. Your draft is kept.</p>}
+    {!open && phase === 'recovery' && <p className="notice unresolved" role="status">Profile needs recovery. Open the editor to check the saved state and your retained draft.</p>}
     <button className="button secondary" aria-expanded={open} aria-controls="matching-profile-editor" onClick={() => {
       setOpen(!open);
       if (!open) { if (!baseline) void loadProfile(); if (!zones) void loadZones(); }
-    }}>{open ? 'Close profile' : 'Edit skills and time zone'}</button>
+    }}>{open ? 'Close editor' : 'Edit profile'}</button>
     <div id="matching-profile-editor" hidden={!open}>
       {reading && <Loading>{baseline ? 'Checking the saved profile…' : 'Loading your profile…'}</Loading>}
       {readError && <ErrorNotice error={readError} retry={() => void loadProfile()} />}
       {draft && baseline && <form onSubmit={event => void submit(event)} noValidate aria-label="Edit matching profile" aria-busy={phase === 'saving' || reading}>
-        <p>{baseline.display_name} (@{baseline.username})</p>
-        <p>Opting in shares your name, username, skills and time zone with team leaders looking for teammates. Turn it off to leave rankings.</p>
-        <p>Your saved skills and time zone also contribute to matching for your current teams. Leaders see combined team skill coverage.</p>
+        <h3 className="editor-title">Edit your profile</h3>
+        <details className="context-help"><summary>How your profile is used</summary><p>Opting in shares your name, username, skills and time zone with team leaders looking for teammates. Turn it off to leave rankings.</p><p>Your saved skills and time zone also contribute to matching for your current teams. Leaders see combined team skill coverage.</p></details>
         <fieldset disabled={locked}>
           <label htmlFor="profile-skills">Skills</label>
           <input id="profile-skills" name="skills" value={draft.skills} onChange={e => change({ ...draft, skills: e.target.value })} onBlur={() => blur('skills')}
@@ -164,7 +187,7 @@ function ScopedProfilePanel({ session, signal, onExpired }: Props) {
           <label className="checkbox-label"><input type="checkbox" checked={draft.discoverable} onChange={e => change({ ...draft, discoverable: e.target.checked })} />Show me in teammate rankings</label>
           <button className="button primary" type="submit" disabled={!zones}>{phase === 'saving' ? 'Saving profile…' : 'Save profile'}</button>
         </fieldset>
-        {phase === 'saved' && <p role="status">Profile saved. Refresh teammate rankings to use the current profile.</p>}
+        {phase === 'saved' && <p className="notice success" role="status">Profile saved. Refresh teammate rankings to use the current profile.</p>}
         {error && <><ErrorNotice error={error} />{phase === 'recovery'
           ? <p role="status">{error.code === 'profile_changed' ? 'A newer edit exists.' : 'The save outcome needs checking.'} Reload your profile before editing again. Your draft is kept.</p>
           : <p role="status">Check your skills and time zone. The server rejected this edit; your draft is kept.</p>}</>}

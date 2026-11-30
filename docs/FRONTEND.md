@@ -1,5 +1,98 @@
 # Merge authentication, discovery, creation, admission and invitation UI
 
+## Independent workspace navigation - 30 November 2026
+
+All authenticated workspace destinations are available without selecting a hackathon.
+Previously native disabled buttons and stored-navigation validation both blocked
+My team and Invitations. Navigation hints now allow either destination with null
+hackathon, while team detail IDs and scoped team cursor histories still require a
+valid scope. Account/generation fences, validation and session rechecks are unchanged.
+
+With no selection, My team explains the prerequisite and provides Go to Discover
+teams. Invitations reuses the authorized actor's full UUID and existing clipboard
+success/failure feedback. Its inbox is still scoped: frontend api.invitations and
+backend own_invitations require hackathon_id. No global inbox/aggregation is added;
+no scoped loader, SSE connection or mutation form mounts without verified selection.
+The Create a team disclosure remains visible with prerequisite help; it submits
+nothing, and its expanded state survives switching these unscoped destinations.
+Selecting a catalogue item enters the unchanged scoped workspace, creation journal,
+membership reads, team panels, permissions and recovery paths. No new dependency,
+API, persisted private state, key, backend or database change is involved.
+
+Owner exercise: open My team and Invitations with an empty catalogue; inspect the
+Network panel and explain why only a later explicit valid selection can mount
+SelectedWorkspace and issue hackathon-scoped requests.
+
+## Account placement and persistent workspace tabs - 30 November 2026
+
+This correction supersedes the earlier unapproved jump-link presentation below.
+The compact authenticated header owns a Profile entry. It reveals a dedicated
+account section and hides the workspace without unmounting either. The selected
+account surface is tied to the authenticated epoch; credential/account replacement
+still closes it and resets the keyed profile. Explicit activation reads the saved
+summary once, with no automatic reload/rebase of an existing draft. Edit profile
+reveals the retained editor and loads the zone catalogue. Closing the editor or
+returning to the workspace preserves drafts, search, pending saves and recovery.
+Focus moves to the account heading on entry and the Profile button on return.
+The saved chips are hidden during editing; the zone picker shows an old saved
+identifier only when it differs from the explicitly selected value. Exact aliases,
+normalization, validation, acknowledgement checks and CAS choices remain unchanged.
+
+Team details now use a horizontal tablist with one selected tab, roving tab stops,
+ArrowLeft/ArrowRight wrapping and Home/End. Each tab controls its labelled panel.
+Inactive panels use HTML hidden and remain mounted: they cannot take keyboard focus
+or appear in the accessibility tree. Explicit selection focuses the tab and brings
+the sticky tablist into view without history entries or loader/key changes. Tab
+labels derive Pending/Needs recovery/Check result/Confirmed from existing account
+journals; uncertainty is never displayed as confirmation. Lifecycle recovery remains
+outside the tabs. Only the new presentation selection is held above the unchanged
+mutation-revision key so canonical refresh does not switch the user back to Members.
+Open team and requests from My team explicitly selects Join requests.
+
+A compact Create a team entry precedes the active content; its form follows the
+workspace and starts collapsed. The form always stays mounted. Pending, uncertain,
+confirmed, assigned and rejected command indications remain visible at the entry,
+including directions to recover only the original uncertain request. Opening it
+focuses and scrolls to the retained form. Navigation never submits or replaces keys.
+
+The hackathon catalogue/list/pagination stays primary; the existing UUID-only lookup
+is a collapsed secondary disclosure with retained input/results. No name search or
+API is added. Scoped spacing rules reduce discovery/empty-state padding, account
+form repetition and mobile gaps. Profile and workspace navigation are memory-only;
+real reload/logout and existing scope/revision rules retain their original limits.
+Actual local verification and browser qualifications are in TESTING.md.
+
+## Controlled UI/UX polish - 30 November 2026
+
+Local presentation refinement, preserving existing API, session and journal owners.
+The profile shows a compact saved summary after the first explicit editor load;
+readable skill chips do not change canonical values. Summary values come from the
+acknowledged baseline, never the unsaved draft. The existing searchable zone picker,
+validation, version adoption and memory-only draft recovery remain unchanged.
+Ranked participant cards retain the exact 70/30 calculation and selection action.
+
+Invitations begins with the authenticated public UUID and an accessible Clipboard
+API action. Missing/denied clipboard support gives manual-copy feedback; generation
+checks suppress delayed feedback after account replacement/unmount. No clipboard
+fallback requests permission or exposes credentials. Empty inbox guidance and quiet
+idle pagination retain existing cursor/recovery controls. Security details are in
+contextual help; uncertain command explanations remain visible at their actions.
+
+Team details use three bordered panels: Members, Join requests, Find & Invite.
+Jump links focus and scroll to mounted sections without changing browser history,
+workspace tokens or read loaders. This avoids tab-unmount draft/confirmation loss
+and collisions with the existing public navigation history owner. Membership and
+leader gates remain in their original components. Roster rows distinguish leaders;
+leave/removal confirmations and succession/final-departure explanations remain.
+The detail heading takes focus on its initial successful read only.
+
+Create Team follows active workspace content and remains mounted outside its keyed
+view/revision subtree. Its input and unresolved command therefore survive ordinary
+workspace navigation as before. App-lifetime journals and recovery filtering are
+unchanged. Whole-workspace changes, successful command revisions, session failures,
+account replacement and real reloads retain their existing lifetimes; this is not
+new persistent recovery. Exact evidence and browser qualifications: TESTING.md.
+
 ## Routine session checks preserve mounted UI - 2026-11-16
 
 The pre-fix regression reproduces an unnecessary React unmount: focus/pageshow/

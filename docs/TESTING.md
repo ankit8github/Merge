@@ -1,5 +1,195 @@
 # Testing and verification
 
+## Independent workspace navigation - 30 November 2026
+
+Bounded frontend correction over the existing uncommitted patch, on main at
+`9a1269addb39844854561a2d17bc2a0c9d98d3b7`. Initial status already contained
+frontend/docs modifications, PolishRelease.test.tsx, WorkspaceCorrection.test.tsx,
+and the unrelated owner backup; all were preserved. No backend/database service,
+production resource, API contract, dependency, migration, staging or commit changed.
+
+Ten new DiscoveryNavigation regressions cover empty-catalogue destinations, exact
+My team prerequisite and return action, authorized UUID/copy success/denied/missing
+Clipboard API, creation help retention, session-validated no-scope restoration,
+rejection of scoped detail/cursor hints without an event, no invalid scoped reads
+or navigation POSTs, and normal membership/inbox reads after explicit selection.
+The seed helper type now accepts the existing nullable Navigation.hackathon type.
+Existing invitation, session-revalidation and retained-command suites remain intact.
+
+Actual checks (Windows, Node 22.15.0/npm 10.9.2, existing locked dependencies):
+
+| Working directory / exact command | Result |
+| --- | --- |
+| frontend: `npm.cmd test -- --maxWorkers=1 src/DiscoveryNavigation.test.tsx src/WorkspaceCorrection.test.tsx src/Invitations.test.tsx src/SessionRevalidation.test.tsx` | **151 passed**, 4 files, 104.29 s |
+| frontend: `npm.cmd test -- --maxWorkers=1` | **576 passed**, 22 files, 250.73 s |
+| frontend: `npm.cmd run typecheck` | Passed, exit 0 |
+| frontend: `npm.cmd run build` | TypeScript/Vite passed, 51 modules, 2.45 s |
+| frontend: `node test-results/independent-navigation-20261130/navigation-browser.cjs` | **2 viewport scenarios passed**, 375/1280px, **8 screenshots**, zero page errors |
+| root: `git diff --check`; `git diff --cached --name-only` | Exit 0; nothing staged |
+| root: `git diff --quiet -- backend frontend/src/api.ts frontend/package.json frontend/package-lock.json` | Exit 0; protected paths unchanged |
+
+The new ignored artifact directory is
+`frontend/test-results/independent-navigation-20261130/`: navigation-browser.cjs,
+browser-final.log and {discover-empty,my-team-empty,invitations-empty,
+create-prerequisite}-{375,1280}.png. The harness serves dist from an ephemeral
+loopback port and intercepts all API/auth/health traffic; no live backend, real
+accounts, OS clipboard writes or database is used. Keyboard Tab/Enter traverses
+enabled workspace buttons, active selection and heading focus are checked, copy
+success/failure is simulated, creation disclosure stays open across navigation,
+and no scoped requests/POSTs occur before selection. An in-memory catalogue is
+then refreshed and selected; canonical team/membership/inbox loads are verified.
+All eight captures passed document-width overflow assertions. Mobile Invitations
+and desktop My team screenshots were also inspected visually.
+
+Initial verification exposed only test/harness issues: an ambiguous duplicate
+return-action selector, an overly narrow seed-helper type, and a browser locator
+that omitted the actual invitation-heading prefix. These were corrected; the
+final results above supersede those failed attempts without removing coverage.
+
+Live backend integration, browser/OS clipboard permissions, screen-reader output
+and production cookies/SSE remain owner checks. This mock-backed browser run does
+not establish live backend or PostgreSQL correctness. Owner exercise: repeat the
+empty-catalogue navigation using the Network panel, then select a valid event and
+explain why scoped requests start only after that selection.
+
+## Account/profile placement and persistent workspace tabs - 30 November 2026
+
+Correction on top of the existing uncommitted polish patch; branch main and HEAD
+`9a1269addb39844854561a2d17bc2a0c9d98d3b7` remain unchanged. The owner-created,
+untracked `merge_dev_before_0006.backup` is unrelated and was not opened/modified.
+Windows PowerShell, Node 22.15.0/npm 10.9.2, existing locked dependencies.
+No backend service was started or accessed; no database, credential, migration,
+production configuration, staging, commit, push or deployment operation occurred.
+The owner's already-running Vite process was left running; browser verification
+used an independent ephemeral loopback static server with intercepted API traffic.
+
+| Working directory / exact command | Actual result |
+| --- | --- |
+| frontend: `npm.cmd test -- --reporter=dot --maxWorkers=1 src/Invitations.test.tsx src/WorkspaceCorrection.test.tsx` | **74 passed**, 2 files, 31.66 s |
+| frontend: `npm.cmd test -- --reporter=dot --maxWorkers=1` | **566 passed**, 22 files, 196.23 s |
+| frontend: `npm.cmd run build` | TypeScript and Vite passed, **51 modules**, 2.60 s |
+| frontend: `npm.cmd run typecheck` | Final check after test-navigation updates passed, exit 0 |
+| root: `node frontend/test-results/workspace-correction-20261130/correction-browser.cjs` | **28 screen/viewport combinations passed**; no page errors |
+| root: `git diff --check`; `git diff --cached --name-only`; `git status --short` | Whitespace passed; nothing staged; pending patch plus unrelated backup retained |
+| root: `git diff --quiet -- backend frontend/src/api.ts frontend/src/hooks frontend/package.json frontend/package-lock.json` | Exit 0; protected paths unchanged from HEAD |
+
+Eleven new cases cover initial account placement/collapsed editor, saved alias
+presentation without duplicate selected text, retained draft/search/workspace DOM,
+in-flight profile save plus conflict/unknown recovery through closing, one accessible
+mounted tabpanel, keyboard tab selection/associations, retained removal confirmation
+and Cancel focus, hidden issuance/decision status and cursor retention, exact-key
+invitation/creation recovery, secondary UUID disclosure and nonleader permission
+boundaries. Existing tests navigate through the new explicit entry/disclosure/tab
+before their original safety assertions. The initial detail-focus assertion now
+runs before tab activation; the later assertion verifies user-directed tab focus.
+No assertion was deleted, relaxed to accept a failure, or replaced with a mock of
+mutation behavior. Original profile validation/CAS, stale-session, SSE, invitation,
+admission and lifecycle regressions remain in the full passing suite.
+
+Intermediate checks failed and were corrected: a new prop initially collided with
+the existing active-response guard (8 transform-failed suites, no tests); test-only
+ByRole options and literal fixture types failed TypeScript; a broad diagnostic run
+had **16 failed / 282 passed**, then **2 failed / 296 passed** as old integration
+flows were adapted to hidden panels. Hidden named summary queries and the final
+stale-inbox Request membership flow were corrected explicitly. The selected tab
+was lifted above the unchanged mutation-revision key so confirmed actions retain
+the current tab; read/key/session ownership and canonical revision refresh remain.
+Final targeted/full/build evidence above is the certification for this correction.
+
+Chromium used installed chromium-1243 and the environment Playwright package. All
+auth/API/health responses were mocked; SSE was aborted. Seven screens (initial
+discovery, profile summary, profile editor, Members with confirmation, Join requests,
+Find & Invite with one recommendation, populated inbox) each passed no-overflow
+checks at **320/375/768/1280px**. The browser exercised manual profile save and a
+simulated 503/reload/explicit version adoption, retained recipient/confirmation,
+ArrowRight/Home/End selection, visible focus, one accessible panel, unchanged history
+and no extra navigation HTTP/POST. Clipboard was synthetic; the OS clipboard was
+untouched. A first browser assertion counted completed performance entries and
+observed one extra entry over a longer interval; the final runner instead records
+actual request paths, distinguishing independent SSE reconnects from domain reads.
+The final navigation request delta was empty. Source transport/SSE code was unchanged.
+
+Illustrative total document heights with the same two-member/one-recommendation
+fixture: Members **1695px desktop / 2425px at 320px**; Find & Invite **2280 / 3319px**;
+the prior all-expanded document was **4011 / 5899px**. These are fixture-specific
+layout measurements, not performance benchmarks. Desktop discovery was 900px at
+the 900px viewport; profile no longer occupied its top content flow. Desktop
+Discovery and mobile Members/profile screenshots were visually inspected.
+
+New runner and 28 captures are in ignored
+`frontend/test-results/workspace-correction-20261130/`, named
+`correction-{discovery,profile-summary,profile,members,requests,invite,inbox}-{width}.png`.
+Logs are ignored `.tmp/correction-*.log`. The earlier polish runner/screenshots,
+three retained polish components, api.ts and fixture source matched all **18**
+selected hashes from the prior read-only audit; no historical evidence was changed.
+
+Backend/race/load tests were not run for the frontend-only correction. Real OS
+clipboard permissions, native mobile devices, screen readers, Firefox/WebKit and
+integrated authenticated FastAPI/PostgreSQL acceptance were not exercised by this
+run. The owner's earlier real-browser inspection is context, not a new acceptance
+claim. Account/editor/tab toggles preserve memory; real reload/logout/credential
+replacement and existing canonical revision remounts retain their documented
+limits. No commit/deployment approval is implied; stop for owner visual review.
+
+## Controlled UI/UX polish - 30 November 2026
+
+Clean baseline: branch `main`, HEAD `9a1269addb39844854561a2d17bc2a0c9d98d3b7`.
+Windows PowerShell, Node 22.15.0, npm 10.9.2; existing locked dependencies.
+The ordinary shell and Node REPL failed before startup with a Windows sandbox
+setup error; local shell work used the reviewed alternate execution mode.
+No backend, database, production configuration, dependency or migration change;
+no staging, commit, push, deployment, live API call or production-data mutation.
+
+Commands below ran in `frontend` except where marked root:
+
+| Exact command | Actual result |
+| --- | --- |
+| `npm.cmd test -- --reporter=dot --maxWorkers=1 src/PolishRelease.test.tsx src/ProfilesRanking.test.tsx src/ProfileUX.test.tsx src/Invitations.test.tsx src/Lifecycle.test.tsx src/BatchCompatibility.test.tsx src/CreateTeam.test.tsx` | **236 passed**, 7 files, 51.01 s |
+| `npm.cmd test -- --reporter=dot --maxWorkers=1` | **555 passed**, 21 files, 145.54 s |
+| `npm.cmd run build` | TypeScript passed; Vite **51 modules**, final build 2.22 s |
+| root: `git diff --check` | Passed |
+| root: `git diff --name-only`; `git diff --cached --name-only`; `git status --short` | Reviewed frontend/documentation scope; nothing staged |
+| root: `node .tmp/polish-browser.cjs` | Final run passed: **12 screen/viewport combinations**, profile save/recovery, keyboard panel focus/scroll, retained confirmation/recipient, unchanged history/no additional POST, populated inbox and synthetic Clipboard API success; no page errors |
+
+Nine new jsdom cases cover saved summary versus unsaved draft, full UUID clipboard
+success, denied/missing clipboard support, duplicate clicks/stale feedback, mounted
+panel navigation, pending/uncertain issuance, empty inbox placement/quiet pagination
+and named populated invitation state. The existing inbox assertion now checks the
+full session-derived UUID in its named card; no safety assertion was removed.
+Existing suites continue covering normalization, catalogue/selection/validation,
+CAS/conflict recovery, ranking selection, inbox cursors/missing-row recovery,
+permissions/confirmations, SSE, session revalidation and stale responses.
+
+The first captured focused run had **23 failed / 213 passed**: a new duplicate
+account-handle string broke unique selectors, and one assertion expected the old
+UUID paragraph. The profile now labels its username distinctly and the intentional
+card assertion verifies the same complete UUID. The final focused/full runs above
+passed. Earlier console printing failed on Windows encoding after logs were saved;
+complete captured logs, rather than partial terminal output, supplied results.
+
+Real Chromium used the installed `chromium-1243` executable with the environment's
+Playwright package; the package's default browser revision was absent, so the first
+launch failed without downloading anything. All API/auth/health/SSE traffic was
+intercepted or blocked in a local-only harness serving production assets on an
+ephemeral loopback port. No backend listener or SQL was involved. Screenshot review
+caught an invalid 21-day browser-only invitation fixture; it was corrected to the
+unchanged 24-hour contract, and the final runner explicitly awaits its named card.
+Profile, team and populated inbox each passed no-overflow checks at 320/375/768/1280
+pixels. Desktop team, narrow inbox and narrow editor screenshots were inspected.
+Keyboard Enter moves focus to a visible outlined panel, preserves history and
+scrolls to its actions. A simulated 503 save requires manual reload/version adoption
+and retains the draft without another POST. Clipboard browser support was stubbed
+so the real operating-system clipboard was untouched.
+
+This task's runner and 12 screenshots were moved after execution to the existing
+ignored `frontend/test-results/ui-polish-20261130/` location. The retained runner is
+`polish-browser.cjs`; its output paths now use that directory. Task logs remain in
+ignored `.tmp/polish-*.log`. No historical fixture, receipt or evidence was rewritten.
+Backend/race/load tests were not run for this frontend-only patch. Native mobile,
+screen reader, Firefox/WebKit, real clipboard permissions, and integrated HTTPS/
+live session/network/recovery acceptance remain unverified. Owner review precedes
+any separately authorized publication or live mutation testing.
+
 ## Profile UX and authoritative zone choices — 17 November 2026
 
 Started from clean reviewed HEAD `28dec1c`. Windows PowerShell, Python 3.11.9,

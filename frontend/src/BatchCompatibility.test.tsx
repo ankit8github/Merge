@@ -36,20 +36,24 @@ it('preserves lifecycle confirmation, ranking and recipient draft across committ
   render(<App/>);fireEvent.click(await screen.findByRole('button',{name:/Test Challenge/}));
   fireEvent.click(await screen.findByRole('button',{name:/View Test Team Alpha/}));
   await screen.findByText('Applicant Sam (@sam_dev)');
+  fireEvent.click(screen.getByRole('tab', { name: 'Find & Invite' }));
   const input=screen.getByLabelText('Recipient account UUID');fireEvent.change(input,{target:{value:'retained UUID draft'}});
   fireEvent.click(screen.getByRole('button',{name:'Find teammates'}));await screen.findByText(/No eligible discoverable/);
+  fireEvent.click(screen.getByRole('tab', { name: 'Members' }));
   fireEvent.click(screen.getByRole('button',{name:'Manage membership'}));await screen.findByRole('button',{name:'Leave team'});
-  fireEvent.click(screen.getByRole('button',{name:'Leave team'}));const confirmation=screen.getByRole('button',{name:'Confirm leave'});
+  fireEvent.click(screen.getByRole('button',{name:'Leave team'}));const confirmation=screen.getByRole('button',{name:'Confirm leave', hidden: true});
+  fireEvent.click(screen.getByRole('tab', { name: 'Find & Invite' }));
   const count=fetch.mock.calls.filter(([url])=>url.endsWith('/suggestions?limit=20')).length;
   act(()=>Source.all[0].emit());await waitFor(()=>expect(fetch.mock.calls.filter(([url])=>url.endsWith('/suggestions?limit=20')).length).toBe(count+1));
-  expect(screen.getByRole('button',{name:'Confirm leave'})).toBe(confirmation);
+  expect(screen.getByRole('button',{name:'Confirm leave', hidden: true})).toBe(confirmation);
   expect(screen.getByLabelText('Recipient account UUID')).toBe(input);expect((input as HTMLInputElement).value).toBe('retained UUID draft');
   leader=U2;
   // A distinct invalidation fingerprint is necessary; duplicate delivery dedupes.
   act(()=>Source.all[0].listeners.get('invalidate')?.(new MessageEvent('invalidate',{lastEventId:'b'.repeat(64),data:JSON.stringify({schema_version:1,hackathon_id:H1,user_id:U1})})));
   await screen.findByText('New leader');await waitFor(()=>expect(screen.queryByText('Applicant Sam (@sam_dev)')).toBeNull());
   expect(screen.queryByRole('button',{name:'Find teammates'})).toBeNull();expect(screen.queryByLabelText('Recipient account UUID')).toBeNull();
-  expect(screen.getByRole('button',{name:'Confirm leave'})).toBe(confirmation);
+  expect(screen.getByRole('button',{name:'Confirm leave', hidden: true})).toBe(confirmation);
+  fireEvent.click(screen.getByRole('tab', { name: 'Members' }));
   fireEvent.click(screen.getByRole('button',{name:'Cancel'}));expect(screen.queryByRole('button',{name:'Confirm leave'})).toBeNull();
   expect(fetch.mock.calls.every(([,options])=>options.method!=='POST')).toBe(true);
 });

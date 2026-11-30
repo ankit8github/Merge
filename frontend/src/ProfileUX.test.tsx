@@ -16,7 +16,7 @@ async function open(initial = profile()) {
   const scope = new AbortController(), expired = vi.fn();
   const view = render(<StrictMode><ProfilePanel session={session()} signal={scope.signal} onExpired={expired} /></StrictMode>);
   expect(get).not.toHaveBeenCalled(); expect(api.profileTimezones).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Edit skills and time zone' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
   const skills = await screen.findByLabelText('Skills') as HTMLInputElement;
   await waitFor(() => expect(screen.getByRole('button', { name: 'Save profile' }).matches(':disabled')).toBe(false));
   return { get, save, scope, expired, view, skills };
@@ -79,7 +79,7 @@ it('previews canonical skills, clears corrected errors and submits only canonica
 
 it('distinguishes saved state, search and explicit keyboard selection with required-zone focus', async () => {
   const { save } = await open(); const input = screen.getByRole('combobox') as HTMLInputElement;
-  expect(screen.getByText('No time zone saved.')).toBeTruthy(); expect(input.value).toBe('');
+  expect(screen.getByText('No time zone selected.')).toBeTruthy(); expect(input.value).toBe('');
   expect(input.placeholder).toBe('Search time zones…');
   fireEvent.click(screen.getByLabelText('Show me in teammate rankings'));
   expect(input.getAttribute('aria-invalid')).toBe('true');
@@ -136,8 +136,8 @@ it('keeps drafts, search and field errors across close/reopen without refetching
   const { get, skills } = await open();
   fireEvent.change(skills, { target: { value: 'unfinished/' } }); fireEvent.blur(skills);
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Lon' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Close profile' })); expect(screen.queryByRole('form')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Edit skills and time zone' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Close editor' })); expect(screen.queryByRole('form')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
   expect((screen.getByLabelText('Skills') as HTMLInputElement).value).toBe('unfinished/');
   expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('Lon');
   expect(screen.getByLabelText('Skills').getAttribute('aria-invalid')).toBe('true'); expect(get).toHaveBeenCalledTimes(1);
@@ -168,7 +168,7 @@ it('retains draft after failed reload, and discards it only on explicit choice',
   get.mockResolvedValue(profile({ skills: ['react'], timezone: 'Asia/Calcutta', version: 9 }));
   fireEvent.click(screen.getByRole('button', { name: 'Reload profile' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Discard draft and use saved profile' }));
-  expect(skills.value).toBe('react'); expect(screen.getByText('Saved time zone: Asia/Calcutta')).toBeTruthy(); expect(save).not.toHaveBeenCalled();
+  expect(skills.value).toBe('react'); expect(screen.getByText('Selected time zone: Calcutta \u2014 Asia/Calcutta')).toBeTruthy(); expect(save).not.toHaveBeenCalled();
 });
 
 it('preserves a definite server rejection across blur, search and equivalent canonical edits', async () => {
@@ -186,7 +186,7 @@ it('blocks saving while zone options are unavailable and recovers through explic
   vi.mocked(api.profileTimezones).mockRejectedValueOnce(new ApiError(503)).mockResolvedValue(zones);
   vi.spyOn(api, 'profile').mockResolvedValue(profile()); const save = vi.spyOn(api, 'saveProfile');
   render(<ProfilePanel session={session()} signal={new AbortController().signal} onExpired={vi.fn()} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Edit skills and time zone' })); await screen.findByLabelText('Skills'); await screen.findByRole('alert');
+  fireEvent.click(screen.getByRole('button', { name: 'Edit profile' })); await screen.findByLabelText('Skills'); await screen.findByRole('alert');
   expect(screen.getByRole('button', { name: 'Save profile' }).matches(':disabled')).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Save profile' }).matches(':disabled')).toBe(false)); expect(save).not.toHaveBeenCalled();
@@ -197,7 +197,7 @@ it.each(['profile', 'zones', 'save'])('expires the current scope on a %s 401', a
   const get = vi.spyOn(api, 'profile').mockResolvedValue(profile()); if (kind === 'profile') get.mockRejectedValueOnce(new ApiError(401));
   vi.spyOn(api, 'saveProfile').mockRejectedValue(new ApiError(401)); const expired = vi.fn();
   render(<ProfilePanel session={session()} signal={new AbortController().signal} onExpired={expired} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Edit skills and time zone' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
   if (kind === 'save') { await screen.findByLabelText('Skills'); fireEvent.click(screen.getByRole('button', { name: 'Save profile' })); }
   await waitFor(() => expect(expired).toHaveBeenCalledTimes(1));
 });
@@ -211,7 +211,7 @@ it.each(['profile', 'zones', 'save'])('aborts and fences late %s after logout/un
   if (kind === 'save') save.mockReturnValue(pending.promise);
   const expired = vi.fn(), scope = new AbortController();
   const view = render(<ProfilePanel session={session()} signal={scope.signal} onExpired={expired} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Edit skills and time zone' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
   if (kind === 'save') { await screen.findByLabelText('Skills'); fireEvent.click(screen.getByRole('button', { name: 'Save profile' })); }
   const transport = kind === 'profile' ? get.mock.calls[0][1]! : kind === 'zones' ? vi.mocked(api.profileTimezones).mock.calls[0][0]! : save.mock.calls[0][3]!;
   act(() => scope.abort()); expect(transport.aborted).toBe(true); view.unmount();
@@ -223,7 +223,7 @@ it.each(['identity', 'credentials'])('isolates replacement %s even without an ou
   const replacement = { ...session(), csrf_token: 'b'.repeat(43), identity: kind === 'identity' ? { user_id: '00000000-0000-0000-0000-000000000022', username: 'other_user' } : session().identity };
   get.mockResolvedValue(profile({ ...replacement.identity }));
   view.rerender(<StrictMode><ProfilePanel session={replacement} signal={scope.signal} onExpired={vi.fn()} /></StrictMode>);
-  expect(screen.queryByLabelText('Skills')).toBeNull(); fireEvent.click(screen.getByRole('button', { name: 'Edit skills and time zone' }));
+  expect(screen.queryByLabelText('Skills')).toBeNull(); fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
   expect((await screen.findByLabelText('Skills') as HTMLInputElement).value).toBe('');
 });
 
@@ -235,7 +235,7 @@ it.each(['profile', 'zones', 'save'])('ignores late successful %s from a replace
   if (kind === 'zones') vi.mocked(api.profileTimezones).mockReturnValueOnce(oldZones.promise);
   const expired = vi.fn(), scope = new AbortController();
   const view = render(<ProfilePanel session={session()} signal={scope.signal} onExpired={expired} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Edit skills and time zone' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
   if (kind === 'save') {
     fireEvent.change(await screen.findByLabelText('Skills'), { target: { value: 'Private Draft' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
@@ -247,7 +247,7 @@ it.each(['profile', 'zones', 'save'])('ignores late successful %s from a replace
   expect(transport.aborted).toBe(true);
   await act(async () => { oldProfile.resolve(profile({ skills: ['private'] })); oldZones.resolve(['America/New_York']); oldSave.resolve(profile({ skills: ['private-draft'], version: 1 })); });
   expect(screen.queryByText(/Profile saved/)).toBeNull(); expect(screen.queryByLabelText('Skills')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Edit skills and time zone' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
   expect((await screen.findByLabelText('Skills') as HTMLInputElement).value).toBe(''); expect(expired).not.toHaveBeenCalled();
 });
 
@@ -291,8 +291,8 @@ it('keeps the original in-flight save on close/reopen without starting another w
   const { save, skills } = await open(); const pending = deferred<Profile>(); save.mockReturnValueOnce(pending.promise);
   fireEvent.change(skills, { target: { value: 'Data Science' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save profile' })); const transport = save.mock.calls[0][3]!;
-  fireEvent.click(screen.getByRole('button', { name: 'Close profile' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Edit skills and time zone' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Close editor' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
   expect(skills.matches(':disabled')).toBe(true); expect(save).toHaveBeenCalledTimes(1); expect(transport.aborted).toBe(false);
   await act(async () => pending.resolve(profile({ skills: ['data-science'], version: 1 })));
   expect(screen.getByText(/Profile saved/)).toBeTruthy(); expect(skills.value).toBe('data-science');
@@ -302,7 +302,7 @@ it('updates touched zone validation when a delayed authoritative catalogue arriv
   const pending = deferred<string[]>(); vi.mocked(api.profileTimezones).mockReturnValueOnce(pending.promise);
   vi.spyOn(api, 'profile').mockResolvedValue(profile({ timezone: 'Asia/Kolkata', version: 1 }));
   render(<ProfilePanel session={session()} signal={new AbortController().signal} onExpired={vi.fn()} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Edit skills and time zone' })); await screen.findByLabelText('Skills');
+  fireEvent.click(screen.getByRole('button', { name: 'Edit profile' })); await screen.findByLabelText('Skills');
   fireEvent.click(screen.getByLabelText('Show me in teammate rankings'));
   expect(screen.getByRole('combobox').getAttribute('aria-invalid')).toBe('true');
   await act(async () => pending.resolve(zones));
